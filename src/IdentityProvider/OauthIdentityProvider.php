@@ -22,7 +22,7 @@ final class OauthIdentityProvider implements IdentityProviderPort, IdentityProvi
 
     public function getProviderName(): string
     {
-        return $this->config->getIcon();
+        return $this->config->getName();
     }
 
     public function validateAssertion(string $rawAssertion): IdentityAssertion
@@ -36,7 +36,7 @@ final class OauthIdentityProvider implements IdentityProviderPort, IdentityProvi
             'label' => $this->config->getLabel(),
             'icon' => $this->config->getIcon(),
             'login_url' => $this->router->generate('popular_oidcs_login', [
-                'provider' => $this->config->getIcon(),
+                'provider' => $this->getProviderName(),
             ]),
         ];
     }

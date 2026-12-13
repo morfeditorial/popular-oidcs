@@ -7,6 +7,7 @@ namespace Morfeditorial\PopularOidcs\OAuth;
 final class ProviderConfiguration
 {
     public function __construct(
+        private readonly string $name,
         private readonly string $clientId,
         private readonly string $clientSecret,
         private readonly string $authorizationEndpoint,
@@ -16,6 +17,11 @@ final class ProviderConfiguration
         private readonly string $label,
         private readonly string $icon,
     ) {
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
     }
 
     public function getClientId(): string
