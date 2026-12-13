@@ -31,7 +31,7 @@ final class OAuthLinkController extends AbstractController
     {
         $user = $this->getUser();
 
-        if (null === $user) {
+        if (!$user instanceof User) {
             $this->addFlash('error', 'You must be logged in to link an account.');
 
             return $this->redirectToRoute('app_login');
@@ -51,7 +51,7 @@ final class OAuthLinkController extends AbstractController
         $state = $this->stateStorage->generate(
             providerName: $provider,
             linking: true,
-            userId: (int) $user->getUserIdentifier(),
+            userId: (int) $user->getId(),
         );
 
         $redirectUri = $this->generateUrl('popular_oidcs_link_callback', [], UrlGeneratorInterface::ABSOLUTE_URL);
@@ -102,7 +102,14 @@ final class OAuthLinkController extends AbstractController
             return $this->redirectToRoute('app_profile_linked_accounts');
         }
 
-        $userId = $stateData['user_id'];
+        $userId = (int) ($stateData['user_id'] ?? 0);
+        $currentUser = $this->getUser();
+        if (!$currentUser instanceof User || (int) $currentUser->getId() !== $userId) {
+            $this->addFlash('error', 'You must be logged in to link an account.');
+
+            return $this->redirectToRoute('app_login');
+        }
+
         $config = $identityProvider->getConfig();
         $client = $identityProvider->getClient();
 
@@ -126,7 +133,7 @@ final class OAuthLinkController extends AbstractController
                 'providerId' => $assertion->getProviderSubjectId(),
             ]);
 
-            if (null !== $existingIdentity && (int) $existingIdentity->getUser()->getUserIdentifier() !== $userId) {
+            if (null !== $existingIdentity && (int) $existingIdentity->getUser()?->getId() !== $userId) {
                 $this->addFlash('error', 'This account is already linked to another user.');
 
                 return $this->redirectToRoute('app_profile_linked_accounts');
