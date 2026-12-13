@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Morfeditorial\PopularOidcs\Controller;
 
-use App\Entity\UserIdentity;
+use Morfeditorial\MachinimaCoreBundle\Entity\User;
+use Morfeditorial\MachinimaCoreBundle\Entity\UserIdentity;
 use Doctrine\ORM\EntityManagerInterface;
 use Morfeditorial\PopularOidcs\IdentityProvider\OauthIdentityProvider;
 use Morfeditorial\PopularOidcs\OAuth\OAuthStateStorage;
@@ -106,7 +107,7 @@ final class OAuthLinkController extends AbstractController
             }
 
             if (null === $existingIdentity) {
-                $user = $this->entityManager->getRepository(\App\Entity\User::class)->find($userId);
+                $user = $this->entityManager->getRepository(User::class)->find($userId);
 
                 if (null === $user) {
                     $this->addFlash('error', 'User not found.');
