@@ -9,6 +9,7 @@ use Morfeditorial\MachinimaCoreBundle\Service\IdentityProviderRegistry;
 use Morfeditorial\PopularOidcs\IdentityProvider\OauthIdentityProvider;
 use Morfeditorial\PopularOidcs\OAuth\OAuthStateStorage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -21,6 +22,7 @@ final class OAuthCallbackController extends AbstractController
         private OAuthStateStorage $stateStorage,
         private EventDispatcherInterface $eventDispatcher,
         private IdentityProviderRegistry $registry,
+        private Security $security,
     ) {
     }
 
@@ -79,7 +81,9 @@ final class OAuthCallbackController extends AbstractController
             $authEvent = new UserAuthenticatedEvent($assertion);
             $this->eventDispatcher->dispatch($authEvent);
 
-            if ($authEvent->getUser()) {
+            $user = $authEvent->getUser();
+            if ($user) {
+                $this->security->login($user, 'form_login', 'main');
                 $this->addFlash('success', 'Successfully authenticated.');
 
                 return $this->redirectToRoute('app_home');
