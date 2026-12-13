@@ -20,7 +20,7 @@ final class OAuthLoginController extends AbstractController
     ) {
     }
 
-    #[Route('/oauth/login/{provider}', name: 'popular_oidcs_login', requirements: ['provider' => '[a-z]+'])]
+    #[Route('/oauth/login/{provider}', name: 'popular_oidcs_login', requirements: ['provider' => '[a-z0-9_-]+'], priority: -10)]
     public function login(string $provider): RedirectResponse
     {
         if (!$this->registry->hasProvider($provider)) {
