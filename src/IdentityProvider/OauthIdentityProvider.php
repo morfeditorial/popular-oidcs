@@ -54,6 +54,10 @@ final class OauthIdentityProvider implements IdentityProviderPort, IdentityProvi
     public function createAssertion(array $userInfo): IdentityAssertion
     {
         $providerSubjectId = (string) ($userInfo['sub'] ?? $userInfo['id'] ?? '');
+        if ('' === $providerSubjectId) {
+            throw new \RuntimeException('OAuth provider did not return a subject identifier.');
+        }
+
         $displayName = $userInfo['name'] ?? $userInfo['login'] ?? null;
         $avatarUrl = $userInfo['picture'] ?? $userInfo['avatar_url'] ?? null;
 
