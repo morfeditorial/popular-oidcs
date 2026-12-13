@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Morfeditorial\PopularOidcs;
 
-use Morfeditorial\PopularOidcs\DependencyInjection\Configuration;
-use Symfony\Component\Config\Definition\ConfigurationInterface;
+use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -13,9 +12,27 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 final class PopularOidcsBundle extends AbstractBundle
 {
-    public function getConfiguration(): ConfigurationInterface
+    public function configure(DefinitionConfigurator $definition): void
     {
-        return new Configuration();
+        $definition->rootNode()
+            ->children()
+                ->arrayNode('providers')
+                    ->useAttributeAsKey('name')
+                    ->defaultValue([])
+                    ->arrayPrototype()
+                        ->children()
+                            ->scalarNode('client_id')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('client_secret')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('authorization_endpoint')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('token_endpoint')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('userinfo_endpoint')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('scope')->defaultValue('openid email profile')->end()
+                            ->scalarNode('label')->isRequired()->cannotBeEmpty()->end()
+                            ->scalarNode('icon')->isRequired()->cannotBeEmpty()->end()
+                        ->end()
+                    ->end()
+                ->end()
+            ->end();
     }
 
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
