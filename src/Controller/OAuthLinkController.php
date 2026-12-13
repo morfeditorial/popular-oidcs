@@ -26,7 +26,7 @@ final class OAuthLinkController extends AbstractController
     ) {
     }
 
-    #[Route('/oauth/link/{provider}', name: 'popular_oidcs_link', requirements: ['provider' => '[a-z]+'])]
+    #[Route('/oauth/link/{provider}', name: 'popular_oidcs_link', requirements: ['provider' => '[a-z0-9_-]+'], priority: -10)]
     public function link(string $provider): RedirectResponse
     {
         $user = $this->getUser();
@@ -68,7 +68,7 @@ final class OAuthLinkController extends AbstractController
         return new RedirectResponse($authUrl);
     }
 
-    #[Route('/oauth/link/callback', name: 'popular_oidcs_link_callback')]
+    #[Route('/oauth/link/callback', name: 'popular_oidcs_link_callback', priority: 10)]
     public function linkCallback(Request $request): Response
     {
         $code = $request->query->get('code');
