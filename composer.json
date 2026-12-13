@@ -11,7 +11,7 @@
     ],
     "require": {
         "php": ">=8.4",
-        "morfeditorial/machinima-app": "dev-main",
+        "morfeditorial/machinima-core": "dev-main",
         "symfony/framework-bundle": "8.1.*",
         "symfony/http-client": "8.1.*",
         "symfony/routing": "8.1.*",
