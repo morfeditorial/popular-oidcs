@@ -35,7 +35,7 @@ final class OAuthCallbackController extends AbstractController
         if (!$code || !$state) {
             $this->addFlash('error', 'Invalid OAuth response.');
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_login');
         }
 
         $stateData = $this->stateStorage->get($state);
@@ -43,21 +43,21 @@ final class OAuthCallbackController extends AbstractController
         if (null === $stateData || !empty($stateData['linking'])) {
             $this->addFlash('error', 'OAuth state expired or invalid.');
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_login');
         }
 
         $providerName = (string) ($stateData['provider'] ?? '');
         if (!$this->registry->hasProvider($providerName)) {
             $this->addFlash('error', 'Unknown OAuth provider.');
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_login');
         }
 
         $identityProvider = $this->registry->getProvider($providerName);
         if (!$identityProvider instanceof OauthIdentityProvider) {
             $this->addFlash('error', 'Unknown OAuth provider.');
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_login');
         }
 
         $config = $identityProvider->getConfig();
@@ -72,7 +72,7 @@ final class OAuthCallbackController extends AbstractController
             if (!$accessToken) {
                 $this->addFlash('error', 'Failed to obtain access token.');
 
-                return $this->redirectToRoute('app_home');
+                return $this->redirectToRoute('app_login');
             }
 
             $userInfo = $client->fetchUserInfo($config, $accessToken);
@@ -86,16 +86,16 @@ final class OAuthCallbackController extends AbstractController
                 $this->security->login($user, 'form_login', 'main');
                 $this->addFlash('success', 'Successfully authenticated.');
 
-                return $this->redirectToRoute('app_home');
+                return $this->redirectToRoute('app_index');
             }
 
             $this->addFlash('error', 'Authentication failed.');
 
-            return $this->redirectToRoute('app_home');
-        } catch (\Exception $e) {
+            return $this->redirectToRoute('app_login');
+        } catch (\Throwable $e) {
             $this->addFlash('error', 'OAuth authentication failed: '.$e->getMessage());
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_login');
         }
     }
 }
