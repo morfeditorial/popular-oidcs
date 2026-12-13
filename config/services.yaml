@@ -7,4 +7,5 @@ services:
         resource: '../src/'
         exclude:
             - '../src/PopularOidcsBundle.php'
-            - '../src/DependencyInjection/'
+            - '../src/IdentityProvider/OauthIdentityProvider.php'
+            - '../src/OAuth/ProviderConfiguration.php'
