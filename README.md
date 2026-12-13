@@ -35,7 +35,7 @@ The bundle is an adapter for [`machinima-core`](https://github.com/morfeditorial
 1. `GET /oauth/login/{provider}` generates a `state` and redirects to the provider's authorization endpoint.
 2. The provider redirects back to `GET /oauth/callback?code=…&state=…`.
 3. The bundle validates the `state`, exchanges the `code` for a token, fetches userinfo and builds an `IdentityAssertion`.
-4. A `UserAuthenticatedEvent` is dispatched. The core's listener finds or creates the user.
+4. A `UserAuthenticatedEvent` is dispatched. The core's listener finds or creates the user, and the controller logs the user into the Symfony `main` firewall session.
 
 **Account linking**
 
@@ -46,7 +46,7 @@ The bundle is an adapter for [`machinima-core`](https://github.com/morfeditorial
 ## Tech stack
 
 - **Backend**: PHP 8.4+, Symfony 8.1 (FrameworkBundle, HttpClient, Routing, SecurityBundle)
-- **Host dependency**: [`morfeditorial/machinima-app`](https://github.com/morfeditorial/machinima-app) (contracts, `UserIdentity`, `UserAuthenticatedEvent`)
+- **Host dependency**: [`morfeditorial/machinima-core`](https://github.com/morfeditorial/machinima-core) (contracts, `IdentityProviderRegistry`, `User`, `UserIdentity`, `UserAuthenticatedEvent`)
 
 ## Installation
 
@@ -65,10 +65,9 @@ return [
 
 The bundle expects the host application to provide:
 
-- `App\Entity\UserIdentity` and `App\Entity\User` (Doctrine entities)
-- `App\Event\UserAuthenticatedEvent`
-- a route named `app_home` (used for redirects after success or failure)
-- a cache pool injectable as `Symfony\Component\Cache\Adapter\AdapterInterface`
+- `Morfeditorial\MachinimaCoreBundle` (`User`, `UserIdentity`, `UserAuthenticatedEvent`, `IdentityProviderRegistry`)
+- routes named `app_index`, `app_login`, and `app_profile_linked_accounts` (used for redirects after success or failure)
+- a PSR-6 cache pool injectable as `Psr\Cache\CacheItemPoolInterface`
 - public access to `^/oauth/` in `security.yaml`
 
 ## Configuration
@@ -108,7 +107,7 @@ popular_oidcs:
 | `userinfo_endpoint` | yes | — | URL returning the user's profile |
 | `scope` | no | `openid email profile` | Space-separated scopes |
 | `label` | yes | — | Human-readable name shown on the login button |
-| `icon` | yes | — | Provider identifier; also used as the provider name in assertions and in `/oauth/login/{provider}` (lowercase letters only) |
+| `icon` | yes | — | Lucide icon name shown on the login/linking button (the YAML key under `providers` is used as the provider identifier in assertions and URLs) |
 
 When registering the app with a provider, add these redirect URIs:
 
@@ -134,12 +133,14 @@ popular-oidcs/
 |   \-- images/                  # Logo
 +-- config/
 |   \-- services.yaml            # Service autowiring for the bundle
++-- translations/
+|   +-- messages.en.yaml         # English flash messages
+|   \-- messages.uk.yaml         # Ukrainian flash messages
 \-- src/
     +-- Controller/              # login, callback and account-linking controllers
-    +-- DependencyInjection/     # configuration tree for popular_oidcs
     +-- IdentityProvider/        # IdentityProviderPort implementation
     +-- OAuth/                   # HTTP client, state storage, provider config
-    \-- PopularOidcsBundle.php   # Main bundle class
+    \-- PopularOidcsBundle.php   # Main bundle class & configuration tree
 ```
 
 ## Contributing
