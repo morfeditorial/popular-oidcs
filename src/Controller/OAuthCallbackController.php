@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class OAuthCallbackController extends AbstractController
 {
@@ -23,6 +24,7 @@ final class OAuthCallbackController extends AbstractController
         private EventDispatcherInterface $eventDispatcher,
         private IdentityProviderRegistry $registry,
         private Security $security,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -33,7 +35,7 @@ final class OAuthCallbackController extends AbstractController
         $state = $request->query->get('state');
 
         if (!$code || !$state) {
-            $this->addFlash('error', 'Invalid OAuth response.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.invalid_response'));
 
             return $this->redirectToRoute('app_login');
         }
@@ -41,21 +43,21 @@ final class OAuthCallbackController extends AbstractController
         $stateData = $this->stateStorage->get($state);
 
         if (null === $stateData || !empty($stateData['linking'])) {
-            $this->addFlash('error', 'OAuth state expired or invalid.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.invalid_state'));
 
             return $this->redirectToRoute('app_login');
         }
 
         $providerName = (string) ($stateData['provider'] ?? '');
         if (!$this->registry->hasProvider($providerName)) {
-            $this->addFlash('error', 'Unknown OAuth provider.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.unknown_provider'));
 
             return $this->redirectToRoute('app_login');
         }
 
         $identityProvider = $this->registry->getProvider($providerName);
         if (!$identityProvider instanceof OauthIdentityProvider) {
-            $this->addFlash('error', 'Unknown OAuth provider.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.unknown_provider'));
 
             return $this->redirectToRoute('app_login');
         }
@@ -70,7 +72,7 @@ final class OAuthCallbackController extends AbstractController
             $accessToken = $tokenData['access_token'] ?? '';
 
             if (!$accessToken) {
-                $this->addFlash('error', 'Failed to obtain access token.');
+                $this->addFlash('error', $this->translator->trans('popular_oidcs.token_failed'));
 
                 return $this->redirectToRoute('app_login');
             }
@@ -84,16 +86,18 @@ final class OAuthCallbackController extends AbstractController
             $user = $authEvent->getUser();
             if ($user) {
                 $this->security->login($user, 'form_login', 'main');
-                $this->addFlash('success', 'Successfully authenticated.');
+                $this->addFlash('success', $this->translator->trans('popular_oidcs.auth_success'));
 
                 return $this->redirectToRoute('app_index');
             }
 
-            $this->addFlash('error', 'Authentication failed.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.auth_failed'));
 
             return $this->redirectToRoute('app_login');
         } catch (\Throwable $e) {
-            $this->addFlash('error', 'OAuth authentication failed: '.$e->getMessage());
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.auth_failed_reason', [
+                '%error%' => $e->getMessage(),
+            ]));
 
             return $this->redirectToRoute('app_login');
         }
