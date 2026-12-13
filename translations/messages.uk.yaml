@@ -1,0 +1,13 @@
+popular_oidcs:
+    invalid_response: 'Некоректна відповідь OAuth.'
+    invalid_state: 'Стан OAuth недійсний або прострочений.'
+    unknown_provider: 'Невідомий OAuth-провайдер.'
+    token_failed: 'Не вдалося отримати токен доступу.'
+    auth_success: 'Успішний вхід.'
+    auth_failed: 'Помилка автентифікації.'
+    auth_failed_reason: 'Помилка OAuth-автентифікації: %error%'
+    login_required_for_link: "Для прив'язки акаунта потрібно увійти."
+    already_linked_other_user: "Цей акаунт уже прив'язано до іншого користувача."
+    user_not_found: 'Користувача не знайдено.'
+    link_success: "Акаунт успішно прив'язано."
+    link_failed_reason: "Помилка прив'язки акаунта: %error%"

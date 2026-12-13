@@ -1,0 +1,13 @@
+popular_oidcs:
+    invalid_response: 'Invalid OAuth response.'
+    invalid_state: 'OAuth state expired or invalid.'
+    unknown_provider: 'Unknown OAuth provider.'
+    token_failed: 'Failed to obtain access token.'
+    auth_success: 'Successfully authenticated.'
+    auth_failed: 'Authentication failed.'
+    auth_failed_reason: 'OAuth authentication failed: %error%'
+    login_required_for_link: 'You must be logged in to link an account.'
+    already_linked_other_user: 'This account is already linked to another user.'
+    user_not_found: 'User not found.'
+    link_success: 'Account linked successfully.'
+    link_failed_reason: 'Account linking failed: %error%'
