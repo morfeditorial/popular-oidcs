@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Morfeditorial\PopularOidcs\Controller;
 
 use Morfeditorial\MachinimaCoreBundle\Event\UserAuthenticatedEvent;
+use Morfeditorial\MachinimaCoreBundle\Service\IdentityProviderRegistry;
 use Morfeditorial\PopularOidcs\IdentityProvider\OauthIdentityProvider;
 use Morfeditorial\PopularOidcs\OAuth\OAuthStateStorage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final class OAuthCallbackController extends AbstractController
@@ -18,11 +20,12 @@ final class OAuthCallbackController extends AbstractController
     public function __construct(
         private OAuthStateStorage $stateStorage,
         private EventDispatcherInterface $eventDispatcher,
+        private IdentityProviderRegistry $registry,
     ) {
     }
 
     #[Route('/oauth/callback', name: 'popular_oidcs_callback')]
-    public function callback(Request $request, OauthIdentityProvider $identityProvider): Response
+    public function callback(Request $request): Response
     {
         $code = $request->query->get('code');
         $state = $request->query->get('state');
@@ -35,8 +38,22 @@ final class OAuthCallbackController extends AbstractController
 
         $stateData = $this->stateStorage->get($state);
 
-        if (null === $stateData) {
+        if (null === $stateData || !empty($stateData['linking'])) {
             $this->addFlash('error', 'OAuth state expired or invalid.');
+
+            return $this->redirectToRoute('app_home');
+        }
+
+        $providerName = (string) ($stateData['provider'] ?? '');
+        if (!$this->registry->hasProvider($providerName)) {
+            $this->addFlash('error', 'Unknown OAuth provider.');
+
+            return $this->redirectToRoute('app_home');
+        }
+
+        $identityProvider = $this->registry->getProvider($providerName);
+        if (!$identityProvider instanceof OauthIdentityProvider) {
+            $this->addFlash('error', 'Unknown OAuth provider.');
 
             return $this->redirectToRoute('app_home');
         }
@@ -44,7 +61,7 @@ final class OAuthCallbackController extends AbstractController
         $config = $identityProvider->getConfig();
         $client = $identityProvider->getClient();
 
-        $redirectUri = $this->generateUrl('popular_oidcs_callback', [], \Symfony\Component\Routing\Generator\UrlGeneratorInterface::ABSOLUTE_URL);
+        $redirectUri = $this->generateUrl('popular_oidcs_callback', [], UrlGeneratorInterface::ABSOLUTE_URL);
 
         try {
             $tokenData = $client->exchangeCodeForToken($config, $code, $redirectUri);
