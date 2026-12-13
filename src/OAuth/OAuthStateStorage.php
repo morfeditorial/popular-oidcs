@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Morfeditorial\PopularOidcs\OAuth;
 
-use Symfony\Component\Cache\Adapter\AdapterInterface;
+use Psr\Cache\CacheItemPoolInterface;
 
 final class OAuthStateStorage
 {
     private const STATE_TTL = 600; // 10 minutes
 
     public function __construct(
-        private AdapterInterface $cache,
+        private CacheItemPoolInterface $cache,
     ) {
     }
 
