@@ -34,7 +34,7 @@ final class OAuthLinkController extends AbstractController
         if (null === $user) {
             $this->addFlash('error', 'You must be logged in to link an account.');
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_login');
         }
 
         if (!$this->registry->hasProvider($provider)) {
@@ -77,7 +77,7 @@ final class OAuthLinkController extends AbstractController
         if (!$code || !$state) {
             $this->addFlash('error', 'Invalid OAuth response.');
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_profile_linked_accounts');
         }
 
         $stateData = $this->stateStorage->get($state);
@@ -85,21 +85,21 @@ final class OAuthLinkController extends AbstractController
         if (null === $stateData || !$stateData['linking']) {
             $this->addFlash('error', 'OAuth state expired or invalid.');
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_profile_linked_accounts');
         }
 
         $providerName = (string) ($stateData['provider'] ?? '');
         if (!$this->registry->hasProvider($providerName)) {
             $this->addFlash('error', 'Unknown OAuth provider.');
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_profile_linked_accounts');
         }
 
         $identityProvider = $this->registry->getProvider($providerName);
         if (!$identityProvider instanceof OauthIdentityProvider) {
             $this->addFlash('error', 'Unknown OAuth provider.');
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_profile_linked_accounts');
         }
 
         $userId = $stateData['user_id'];
@@ -115,7 +115,7 @@ final class OAuthLinkController extends AbstractController
             if (!$accessToken) {
                 $this->addFlash('error', 'Failed to obtain access token.');
 
-                return $this->redirectToRoute('app_home');
+                return $this->redirectToRoute('app_profile_linked_accounts');
             }
 
             $userInfo = $client->fetchUserInfo($config, $accessToken);
@@ -129,7 +129,7 @@ final class OAuthLinkController extends AbstractController
             if (null !== $existingIdentity && (int) $existingIdentity->getUser()->getUserIdentifier() !== $userId) {
                 $this->addFlash('error', 'This account is already linked to another user.');
 
-                return $this->redirectToRoute('app_home');
+                return $this->redirectToRoute('app_profile_linked_accounts');
             }
 
             if (null === $existingIdentity) {
@@ -138,7 +138,7 @@ final class OAuthLinkController extends AbstractController
                 if (null === $user) {
                     $this->addFlash('error', 'User not found.');
 
-                    return $this->redirectToRoute('app_home');
+                    return $this->redirectToRoute('app_profile_linked_accounts');
                 }
 
                 $identity = new UserIdentity();
@@ -152,11 +152,11 @@ final class OAuthLinkController extends AbstractController
 
             $this->addFlash('success', 'Account linked successfully.');
 
-            return $this->redirectToRoute('app_home');
-        } catch (\Exception $e) {
+            return $this->redirectToRoute('app_profile_linked_accounts');
+        } catch (\Throwable $e) {
             $this->addFlash('error', 'Account linking failed: '.$e->getMessage());
 
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_profile_linked_accounts');
         }
     }
 }
