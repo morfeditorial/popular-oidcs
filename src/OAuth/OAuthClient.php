@@ -16,6 +16,9 @@ final class OAuthClient
     public function exchangeCodeForToken(ProviderConfiguration $config, string $code, string $redirectUri): array
     {
         $response = $this->httpClient->request('POST', $config->getTokenEndpoint(), [
+            'headers' => [
+                'Accept' => 'application/json',
+            ],
             'body' => [
                 'client_id' => $config->getClientId(),
                 'client_secret' => $config->getClientSecret(),
@@ -32,6 +35,7 @@ final class OAuthClient
     {
         $response = $this->httpClient->request('GET', $config->getUserinfoEndpoint(), [
             'headers' => [
+                'Accept' => 'application/json',
                 'Authorization' => 'Bearer '.$accessToken,
             ],
         ]);
