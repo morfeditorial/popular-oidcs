@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class OAuthLinkController extends AbstractController
 {
@@ -23,6 +24,7 @@ final class OAuthLinkController extends AbstractController
         private OAuthStateStorage $stateStorage,
         private EntityManagerInterface $entityManager,
         private IdentityProviderRegistry $registry,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -32,7 +34,7 @@ final class OAuthLinkController extends AbstractController
         $user = $this->getUser();
 
         if (!$user instanceof User) {
-            $this->addFlash('error', 'You must be logged in to link an account.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.login_required_for_link'));
 
             return $this->redirectToRoute('app_login');
         }
@@ -75,7 +77,7 @@ final class OAuthLinkController extends AbstractController
         $state = $request->query->get('state');
 
         if (!$code || !$state) {
-            $this->addFlash('error', 'Invalid OAuth response.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.invalid_response'));
 
             return $this->redirectToRoute('app_profile_linked_accounts');
         }
@@ -83,21 +85,21 @@ final class OAuthLinkController extends AbstractController
         $stateData = $this->stateStorage->get($state);
 
         if (null === $stateData || !$stateData['linking']) {
-            $this->addFlash('error', 'OAuth state expired or invalid.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.invalid_state'));
 
             return $this->redirectToRoute('app_profile_linked_accounts');
         }
 
         $providerName = (string) ($stateData['provider'] ?? '');
         if (!$this->registry->hasProvider($providerName)) {
-            $this->addFlash('error', 'Unknown OAuth provider.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.unknown_provider'));
 
             return $this->redirectToRoute('app_profile_linked_accounts');
         }
 
         $identityProvider = $this->registry->getProvider($providerName);
         if (!$identityProvider instanceof OauthIdentityProvider) {
-            $this->addFlash('error', 'Unknown OAuth provider.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.unknown_provider'));
 
             return $this->redirectToRoute('app_profile_linked_accounts');
         }
@@ -105,7 +107,7 @@ final class OAuthLinkController extends AbstractController
         $userId = (int) ($stateData['user_id'] ?? 0);
         $currentUser = $this->getUser();
         if (!$currentUser instanceof User || (int) $currentUser->getId() !== $userId) {
-            $this->addFlash('error', 'You must be logged in to link an account.');
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.login_required_for_link'));
 
             return $this->redirectToRoute('app_login');
         }
@@ -120,7 +122,7 @@ final class OAuthLinkController extends AbstractController
             $accessToken = $tokenData['access_token'] ?? '';
 
             if (!$accessToken) {
-                $this->addFlash('error', 'Failed to obtain access token.');
+                $this->addFlash('error', $this->translator->trans('popular_oidcs.token_failed'));
 
                 return $this->redirectToRoute('app_profile_linked_accounts');
             }
@@ -134,7 +136,7 @@ final class OAuthLinkController extends AbstractController
             ]);
 
             if (null !== $existingIdentity && (int) $existingIdentity->getUser()?->getId() !== $userId) {
-                $this->addFlash('error', 'This account is already linked to another user.');
+                $this->addFlash('error', $this->translator->trans('popular_oidcs.already_linked_other_user'));
 
                 return $this->redirectToRoute('app_profile_linked_accounts');
             }
@@ -143,7 +145,7 @@ final class OAuthLinkController extends AbstractController
                 $user = $this->entityManager->getRepository(User::class)->find($userId);
 
                 if (null === $user) {
-                    $this->addFlash('error', 'User not found.');
+                    $this->addFlash('error', $this->translator->trans('popular_oidcs.user_not_found'));
 
                     return $this->redirectToRoute('app_profile_linked_accounts');
                 }
@@ -157,11 +159,13 @@ final class OAuthLinkController extends AbstractController
                 $this->entityManager->flush();
             }
 
-            $this->addFlash('success', 'Account linked successfully.');
+            $this->addFlash('success', $this->translator->trans('popular_oidcs.link_success'));
 
             return $this->redirectToRoute('app_profile_linked_accounts');
         } catch (\Throwable $e) {
-            $this->addFlash('error', 'Account linking failed: '.$e->getMessage());
+            $this->addFlash('error', $this->translator->trans('popular_oidcs.link_failed_reason', [
+                '%error%' => $e->getMessage(),
+            ]));
 
             return $this->redirectToRoute('app_profile_linked_accounts');
         }
