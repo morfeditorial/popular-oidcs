@@ -6,6 +6,7 @@ namespace Morfeditorial\PopularOidcs\Controller;
 
 use Morfeditorial\MachinimaCoreBundle\Entity\User;
 use Morfeditorial\MachinimaCoreBundle\Entity\UserIdentity;
+use Morfeditorial\MachinimaCoreBundle\Service\IdentityProviderRegistry;
 use Doctrine\ORM\EntityManagerInterface;
 use Morfeditorial\PopularOidcs\IdentityProvider\OauthIdentityProvider;
 use Morfeditorial\PopularOidcs\OAuth\OAuthStateStorage;
@@ -14,17 +15,19 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class OAuthLinkController extends AbstractController
 {
     public function __construct(
         private OAuthStateStorage $stateStorage,
         private EntityManagerInterface $entityManager,
+        private IdentityProviderRegistry $registry,
     ) {
     }
 
     #[Route('/oauth/link/{provider}', name: 'popular_oidcs_link', requirements: ['provider' => '[a-z]+'])]
-    public function link(string $provider, Request $request, OauthIdentityProvider $identityProvider): RedirectResponse
+    public function link(string $provider): RedirectResponse
     {
         $user = $this->getUser();
 
@@ -32,6 +35,15 @@ final class OAuthLinkController extends AbstractController
             $this->addFlash('error', 'You must be logged in to link an account.');
 
             return $this->redirectToRoute('app_home');
+        }
+
+        if (!$this->registry->hasProvider($provider)) {
+            throw $this->createNotFoundException(sprintf('OAuth provider "%s" not found.', $provider));
+        }
+
+        $identityProvider = $this->registry->getProvider($provider);
+        if (!$identityProvider instanceof OauthIdentityProvider) {
+            throw $this->createNotFoundException(sprintf('Provider "%s" is not an OAuth provider.', $provider));
         }
 
         $config = $identityProvider->getConfig();
@@ -42,7 +54,7 @@ final class OAuthLinkController extends AbstractController
             userId: (int) $user->getUserIdentifier(),
         );
 
-        $redirectUri = $this->generateUrl('popular_oidcs_link_callback', [], \Symfony\Component\Routing\Generator\UrlGeneratorInterface::ABSOLUTE_URL);
+        $redirectUri = $this->generateUrl('popular_oidcs_link_callback', [], UrlGeneratorInterface::ABSOLUTE_URL);
 
         $authUrl = $config->getAuthorizationEndpoint().'?'
             .http_build_query([
@@ -57,7 +69,7 @@ final class OAuthLinkController extends AbstractController
     }
 
     #[Route('/oauth/link/callback', name: 'popular_oidcs_link_callback')]
-    public function linkCallback(Request $request, OauthIdentityProvider $identityProvider): Response
+    public function linkCallback(Request $request): Response
     {
         $code = $request->query->get('code');
         $state = $request->query->get('state');
@@ -76,11 +88,25 @@ final class OAuthLinkController extends AbstractController
             return $this->redirectToRoute('app_home');
         }
 
+        $providerName = (string) ($stateData['provider'] ?? '');
+        if (!$this->registry->hasProvider($providerName)) {
+            $this->addFlash('error', 'Unknown OAuth provider.');
+
+            return $this->redirectToRoute('app_home');
+        }
+
+        $identityProvider = $this->registry->getProvider($providerName);
+        if (!$identityProvider instanceof OauthIdentityProvider) {
+            $this->addFlash('error', 'Unknown OAuth provider.');
+
+            return $this->redirectToRoute('app_home');
+        }
+
         $userId = $stateData['user_id'];
         $config = $identityProvider->getConfig();
         $client = $identityProvider->getClient();
 
-        $redirectUri = $this->generateUrl('popular_oidcs_link_callback', [], \Symfony\Component\Routing\Generator\UrlGeneratorInterface::ABSOLUTE_URL);
+        $redirectUri = $this->generateUrl('popular_oidcs_link_callback', [], UrlGeneratorInterface::ABSOLUTE_URL);
 
         try {
             $tokenData = $client->exchangeCodeForToken($config, $code, $redirectUri);
