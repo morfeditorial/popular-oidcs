@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Morfeditorial\PopularOidcs\Controller;
 
-use App\Event\UserAuthenticatedEvent;
+use Morfeditorial\MachinimaCoreBundle\Event\UserAuthenticatedEvent;
 use Morfeditorial\PopularOidcs\IdentityProvider\OauthIdentityProvider;
 use Morfeditorial\PopularOidcs\OAuth\OAuthStateStorage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
